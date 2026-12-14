@@ -1,0 +1,24 @@
+{
+  "name": "car-legends",
+  "version": "3.0.0-phase3a",
+  "description": "CAR LEGENDS — 3D Racing Game with Phase 3A Authoritative Multiplayer Room Server",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "test": "node tests/ranked.test.js && node tests/server.test.js",
+    "test:unit": "node tests/ranked.test.js",
+    "test:server": "node tests/server.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "car-legends",
+    "racing",
+    "multiplayer",
+    "websocket",
+    "threejs"
+  ],
+  "license": "ISC"
+}

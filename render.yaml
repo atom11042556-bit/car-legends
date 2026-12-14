@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: car-legends-server
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MAX_PLAYERS_PER_ROOM
+        value: "8"
+      - key: RECONNECT_GRACE_MS
+        value: "30000"
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: ROOM_CODE_SECRET
+        generateValue: true

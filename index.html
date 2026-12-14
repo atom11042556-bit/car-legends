@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Car Legends</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+Thai:wght@400;600&family=Saira+Condensed:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="boot" class="layer boot" role="status">
+  <div class="bspin" aria-hidden="true"></div>
+  <b>CAR <span>LEGENDS</span></b>
+  <p id="boot-t">กำลังโหลด…</p>
+  <button id="boot-r" class="bretry" type="button" hidden>โหลดใหม่</button>
+</div>
+<script>
+/* หน้าโหลด: ถ้าสคริปต์พัง หรือไฟล์ไม่ครบ/ไม่ตรงเวอร์ชัน (game.js ไม่สั่งปิดภายใน 10 วิ) จะแจ้งข้อความแทนหน้าค้าง */
+(function () {
+  var t = document.getElementById('boot-t'), r = document.getElementById('boot-r');
+  function fail(m) { var b = document.getElementById('boot'); if (!b || b.hidden) return; b.classList.add('bad'); t.textContent = m; r.hidden = false; }
+  r.onclick = function () { location.reload(); };
+  window.addEventListener('error', function (e) { fail('โหลดเกมไม่สำเร็จ: ' + (e.message || 'ไฟล์ผิดพลาด') + ' — ลองแทนที่ไฟล์เกมให้ครบทุกไฟล์'); });
+  setTimeout(function () { fail('โหลดนานผิดปกติ — ไฟล์อาจไม่ครบหรือไม่ตรงเวอร์ชัน แทนที่ game.js / index.html / style.css / cars.js ให้ครบแล้วเปิดใหม่'); }, 10000);
+})();
+</script>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="game" aria-label="สนามแข่ง 3 มิติ"></canvas>
+
+<div id="home" class="layer ui home" hidden>
+  <i class="streak"></i><i class="streak"></i><i class="streak"></i><i class="streak"></i>
+  <div class="hero">
+    <h1 class="logo">Car<span>Legends</span></h1>
+  </div>
+  <nav class="hbtns" aria-label="เมนูหลัก">
+    <button id="hs" class="big primary" type="button" data-go="menu"><span class="btn-label">เริ่มต้นตำนาน</span></button>
+    <div class="btn-row">
+      <button id="hg" class="big ghost" type="button" data-go="garage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7 6.3 21l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><span class="btn-label">โรงรถ</span></button>
+      <button id="hset" class="big ghost" type="button" data-go="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span class="btn-label">ตั้งค่า</span></button>
+      <button id="hmp" class="big ghost" type="button"><i class="mp-dot" data-mp-dot></i><span class="btn-label">ออนไลน์</span></button>
+    </div>
+  </nav>
+</div>
+
+<div id="garage" class="layer gar" hidden>
+  <div class="g-info">
+    <div class="g-head"><div id="g-no" class="g-no"></div><h2 id="g-name" class="g-name"></h2></div>
+    <div id="g-type" class="g-pill"></div>
+    <div id="g-rank" class="g-rank" hidden></div>
+    <div id="g-stats" class="g-stats"></div>
+    <div id="g-pc" class="pc"></div>
+  </div>
+  <div class="g-stage">
+    <canvas id="gv" aria-label="รถในโรงรถ"></canvas>
+    <div id="gcls" class="g-cls" role="group" aria-label="หมวดรถ"></div>
+    <div class="g-top"><button id="g-pick" class="back main" type="button">เลือกรถคันนี้</button><button id="gback" class="back" type="button">กลับ</button></div>
+  </div>
+  <div id="gstrip" class="g-strip" role="group" aria-label="รถทั้งหมด"></div>
+</div>
+
+<div id="settings" class="layer ui" hidden>
+  <div class="bar"><button id="sback" class="back" type="button" data-go="home">กลับ</button><h2>ตั้งค่า</h2></div>
+  <div class="set">
+    <section>
+      <h3>มุมกล้อง</h3>
+      <div id="camopts" class="seg" role="group" aria-label="มุมกล้อง">
+        <button type="button" data-m="0">มุมสูง</button>
+        <button type="button" data-m="1">ตามหลังรถ</button>
+        <button type="button" data-m="2">ในรถ</button>
+      </div>
+    </section>
+    <section>
+      <h3>ช่วงเวลา</h3>
+      <div id="todopts" class="seg" role="group" aria-label="ช่วงเวลา">
+        <button type="button" data-tod="day">กลางวัน</button>
+        <button type="button" data-tod="sunset">พลบค่ำ</button>
+        <button type="button" data-tod="night">กลางคืน</button>
+      </div>
+    </section>
+    <section>
+      <h3>คุณภาพกราฟิก</h3>
+      <div id="gfxopts" class="seg" role="group" aria-label="คุณภาพกราฟิก">
+        <button type="button" data-gfx="low">ต่ำ</button>
+        <button type="button" data-gfx="medium">กลาง</button>
+        <button type="button" data-gfx="high">สูง</button>
+      </div>
+      <small style="color:var(--muted); line-height:1.5;">ปรับความละเอียด เงา และเอฟเฟกต์ฝน/หิมะ/ฝุ่น เพื่อเพิ่มความลื่นบนมือถือ</small>
+    </section>
+    <section>
+      <h3>การแสดงผล</h3>
+      <button id="fullscreen-toggle" class="back" type="button" aria-pressed="false" style="width:100%; min-height:48px;">เปิดโหมดเต็มจอ</button>
+      <small id="fullscreen-note" style="color:var(--muted); line-height:1.5;">ขยายเกมให้เต็มพื้นที่หน้าจอ หาก WebView อนุญาต</small>
+    </section>
+    <section>
+      <h3>ปุ่มควบคุม</h3>
+      <label class="ctl">ขนาดปุ่ม<input id="ctl-s" type="range" min="70" max="140" value="100" aria-label="ขนาดปุ่ม"></label>
+      <label class="ctl">ความโปร่งใส<input id="ctl-o" type="range" min="25" max="100" value="100" aria-label="ความโปร่งใสปุ่ม"></label>
+      <button id="ctl-w" class="back" type="button" aria-pressed="false" style="width:100%; min-height:48px;">สลับซ้าย-ขวา</button>
+      <small id="gp-status" style="color:var(--muted); line-height:1.5;">จอยเกม (Gamepad): ยังไม่ได้เชื่อมต่อ · เสียบจอยหรือเชื่อม Bluetooth แล้วกดปุ่มใดก็ได้</small>
+    </section>
+    <section>
+      <h3>เพลงในเกม</h3>
+      <div id="music-player">
+        <div class="mp-info"><b id="music-title">Tokyo Drift</b><span id="music-artist"></span><small id="music-status"></small></div>
+        <div class="mp-btns">
+          <button id="music-prev" class="back" type="button" aria-label="เพลงก่อนหน้า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+          <button id="music-toggle" class="back" type="button" aria-pressed="true" aria-label="เล่น / หยุดเพลง"><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true" style="display:none"><path d="M7 4v16l13-8z"/></svg></button>
+          <button id="music-next" class="back" type="button" aria-label="เพลงถัดไป"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+          <button id="music-shuf" class="back" type="button" aria-pressed="false" aria-label="สุ่มเพลง">สุ่ม</button>
+          <button id="music-rep" class="back" type="button" aria-pressed="false" aria-label="เล่นเพลงนี้ซ้ำ">ซ้ำ</button>
+        </div>
+      </div>
+      <input id="music-vol" type="range" min="0" max="100" value="35" aria-label="ระดับเสียงเพลง" style="width:100%;">
+      <small style="color:var(--muted); line-height:1.5;">เล่นต่อเนื่องเป็นเพลย์ลิสต์ เปลี่ยนเพลงแบบ crossfade · สุ่ม = ไล่เพลงแบบสุ่ม · ซ้ำ = เล่นเพลงนี้วนซ้ำ · กด M เพื่อเปิด/ปิด</small>
+    </section>
+    <section>
+      <h3>รถของคุณ</h3>
+      <div class="selcar"><img id="s-img" alt=""><div><span id="s-name"></span></div><button class="back" type="button" data-go="garage">เปลี่ยนรถ</button></div>
+    </section>
+  </div>
+</div>
+
+<div id="menu" class="layer menu">
+  <header class="mbar">
+    <button class="back" type="button" data-go="home">‹ กลับ</button>
+    <h1>CAR <span>LEGENDS</span></h1>
+    <p class="mtag">เตรียมแข่ง</p>
+    <button id="m-mp" class="back mp-nav-btn" type="button"><i class="mp-dot" data-mp-dot></i><span id="mp-nav-lbl">ออนไลน์</span></button>
+  </header>
+  <div class="dash">
+    <section class="pcar" aria-label="รถที่เลือก">
+      <div class="stage"><canvas id="prev" width="480" height="240" aria-label="รถที่เลือก"></canvas></div>
+      <div class="mname">
+        <button id="m-prev" class="arrow" type="button" aria-label="รถคันก่อนหน้า">‹</button>
+        <div class="ntxt"><small id="m-cls"></small><b id="m-name"></b></div>
+        <button id="m-next" class="arrow" type="button" aria-label="รถคันถัดไป">›</button>
+      </div>
+      <div id="stats" class="stats"></div>
+      <div id="m-pc" class="pc"></div>
+      <button id="m-change" class="ghostb" type="button">โรงรถ · เปลี่ยนรถ</button>
+    </section>
+    <section class="ptrack" aria-label="สนาม">
+      <div class="mapwrap"><canvas id="map" width="720" height="480" aria-label="แผนที่สนาม"></canvas></div>
+      <div id="mapinfo"></div>
+      <button id="reroll" class="ghostb" type="button">↻ สุ่มแผนที่ใหม่</button>
+    </section>
+    <section class="pcfg" aria-label="ตั้งค่าการแข่ง">
+      <h2>โหมดการแข่ง</h2>
+      <div id="modesel" class="themes seg2" role="group" aria-label="โหมดการแข่ง"></div>
+      <div id="rank-box" class="rank-box" hidden></div>
+      <h2>ประเภทสนาม</h2><div id="themes" class="themes" role="group" aria-label="ประเภทสนาม"></div>
+      <h2 id="h-circ" hidden>เลือกสนาม</h2><div id="circs" class="circs" role="group" aria-label="เลือกสนามจริง" hidden></div>
+      <h2 id="h-tod">ช่วงเวลา</h2><div id="m-tod" class="themes seg3" role="group" aria-label="ช่วงเวลา"></div>
+      <h2 id="h-diff">ความยาก</h2><div id="diffs" class="themes seg3" role="group" aria-label="ความยาก"></div>
+      <h2 id="h-laps">จำนวนรอบ</h2><div id="lapsel" class="themes seg3" role="group" aria-label="จำนวนรอบ"></div>
+    </section>
+  </div>
+  <footer class="sbar">
+    <div id="sum" class="sum"></div>
+    <button id="start" class="startb" type="button"><span>เริ่มแข่ง</span><i aria-hidden="true">▶</i></button>
+  </footer>
+</div>
+
+<div id="touch" class="layer touch" hidden>
+  <div class="pad">
+    <button class="tb" type="button" data-k="l" aria-label="เลี้ยวซ้าย"><svg viewBox="0 0 24 24"><path d="M16 4 6 12l10 8z"/></svg></button>
+    <button class="tb" type="button" data-k="r" aria-label="เลี้ยวขวา"><svg viewBox="0 0 24 24"><path d="m8 4 10 8-10 8z"/></svg></button>
+  </div>
+  <div class="pad">
+    <button class="tb brake" type="button" data-k="b" aria-label="เบรก"></button>
+    <button class="tb gas" type="button" data-k="g" aria-label="คันเร่ง"></button>
+  </div>
+</div>
+
+<button id="camb" class="camb" type="button" hidden aria-label="เปลี่ยนมุมกล้อง"></button>
+<button id="pausb" class="pausb" type="button" hidden aria-label="หยุดเกม"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg></button>
+
+<div id="pause" class="layer pause" hidden>
+  <div class="pcard" role="dialog" aria-labelledby="p-title">
+    <h2 id="p-title">หยุดเกม</h2>
+    <button id="p-resume" class="pbtn main" type="button">เล่นต่อ</button>
+    <button id="p-set" class="pbtn" type="button">ตั้งค่า</button>
+    <button id="p-quit" class="pbtn" type="button">ออก</button>
+  </div>
+</div>
+
+<div id="end" class="layer end" hidden>
+  <div class="card" role="dialog" aria-labelledby="end-title">
+    <div>
+      <h2 id="end-title">เข้าเส้นชัย</h2>
+      <div id="end-total" class="total">0:00.00</div>
+      <p id="end-note"></p>
+      <ol id="end-laps"></ol>
+    </div>
+    <ol id="end-rank" aria-label="อันดับ"></ol>
+    <div id="end-rankbox" class="rank-box end-rb" hidden></div>
+    <div class="row">
+      <button id="again" class="go" type="button">แข่งอีกรอบ</button>
+      <button id="same" class="alt" type="button">สนามเดิม</button>
+      <button id="tomenu" class="alt" type="button">เมนู</button>
+    </div>
+  </div>
+</div>
+
+<div id="rot" class="rot" hidden>
+  <div>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M20 8c2 1 3 2.500 3 4M4 16c-2-1-3-2.500-3-4"/></svg>
+    <div>หมุนเครื่องเป็นแนวนอนเพื่อเล่น</div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="cars.js"></script>
+<script src="fsm.js"></script>
+<script src="ranked.js"></script>
+
+<div id="mp-modal" class="layer mp-modal" hidden>
+  <div class="mp-card" role="dialog" aria-labelledby="mp-title">
+    <div class="mp-head">
+      <div class="mp-title-wrap">
+        <i class="mp-dot" id="mp-status-dot"></i>
+        <h2 id="mp-title">ล็อบบี้ออนไลน์ <span>PHASE 3A</span></h2>
+      </div>
+      <span id="mp-status-text" class="mp-status-pill">ยังไม่เชื่อมต่อ</span>
+      <button id="mp-close" class="back" type="button">ปิด</button>
+    </div>
+
+    <div id="mp-err" class="mp-err" hidden></div>
+
+    <div class="mp-conn-bar">
+      <label class="mp-field">
+        <span>Server URL</span>
+        <input id="mp-url" type="text" placeholder="ws://localhost:2567" autocomplete="off">
+      </label>
+      <label class="mp-field">
+        <span>ชื่อนักแข่ง</span>
+        <input id="mp-nick" type="text" maxlength="20" placeholder="Racer">
+      </label>
+      <div class="mp-conn-btns">
+        <button id="mp-connect" class="go" type="button">เชื่อมต่อ</button>
+        <button id="mp-disconnect" class="back" type="button" hidden>ตัดการเชื่อมต่อ</button>
+      </div>
+    </div>
+
+    <div id="mp-browser" class="mp-body">
+      <div class="mp-cols">
+        <section class="mp-box">
+          <h3>สร้างห้องแข่ง</h3>
+          <label class="mp-field"><span>ชื่อห้อง</span><input id="mp-room-name" type="text" maxlength="32" value="Car Legends Room"></label>
+          <label class="mp-check"><input id="mp-private" type="checkbox"> ห้องส่วนตัว (ไม่แสดงในรายการสาธารณะ)</label>
+          <button id="mp-create" class="go" type="button">สร้างห้องใหม่ (สูงสุด 8 คน)</button>
+        </section>
+        <section class="mp-box">
+          <h3>เข้าร่วมด้วยรหัสห้อง</h3>
+          <div class="mp-join-row">
+            <input id="mp-join-code" type="text" maxlength="8" placeholder="เช่น AB12CD" style="text-transform:uppercase;">
+            <button id="mp-join-btn" class="back main" type="button">เข้าร่วม</button>
+          </div>
+          <div class="mp-list-head">
+            <h3>ห้องสาธารณะ</h3>
+            <button id="mp-refresh" class="back" type="button">↻ รีเฟรช</button>
+          </div>
+          <div id="mp-rooms-list" class="mp-rooms-list">
+            <div class="mp-empty">กดเชื่อมต่อเพื่อดูรายการห้อง</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div id="mp-lobby" class="mp-body" hidden>
+      <div class="mp-room-bar">
+        <div>
+          <small>รหัสห้อง</small>
+          <strong id="mp-code-badge">------</strong>
+        </div>
+        <div>
+          <small>สถานะ</small>
+          <strong id="mp-room-status">lobby</strong>
+        </div>
+        <div>
+          <small>ผู้เล่น</small>
+          <strong id="mp-room-count">0 / 8</strong>
+        </div>
+        <div class="mp-room-actions">
+          <button id="mp-copy-code" class="back" type="button">คัดลอกรหัส</button>
+          <button id="mp-leave" class="back" type="button">ออกจากห้อง</button>
+        </div>
+      </div>
+
+      <div class="mp-cols">
+        <section class="mp-box">
+          <h3>รายชื่อผู้เล่น (สูงสุด 8 คน)</h3>
+          <div id="mp-players" class="mp-players"></div>
+        </section>
+        <section class="mp-box">
+          <h3>ตั้งค่าห้อง &amp; ความพร้อม</h3>
+          <div id="mp-host-settings" class="mp-settings-grid">
+            <label class="mp-field"><span>โหมด</span>
+              <select id="mp-set-mode">
+                <option value="ranked">แรงค์คลาส (Ranked)</option>
+                <option value="quick">แข่งทั่วไป (Quick)</option>
+              </select>
+            </label>
+            <label class="mp-field"><span>สนาม</span>
+              <select id="mp-set-theme">
+                <option value="road">ถนน</option>
+                <option value="gp">สนามแข่ง (GP)</option>
+                <option value="rain">ฝนตก</option>
+                <option value="snow">หิมะ</option>
+                <option value="rally">แรลลี่</option>
+                <option value="ice">น้ำแข็ง</option>
+                <option value="random">สุ่ม</option>
+              </select>
+            </label>
+            <label class="mp-field"><span>ช่วงเวลา</span>
+              <select id="mp-set-tod">
+                <option value="day">กลางวัน</option>
+                <option value="sunset">พลบค่ำ</option>
+                <option value="night">กลางคืน</option>
+              </select>
+            </label>
+            <label class="mp-field"><span>จำนวนรอบ</span>
+              <select id="mp-set-laps">
+                <option value="1">1 รอบ</option>
+                <option value="3">3 รอบ</option>
+                <option value="5">5 รอบ</option>
+              </select>
+            </label>
+          </div>
+          <div class="mp-lobby-btns">
+            <button id="mp-ready-btn" class="back main" type="button">พร้อม (Ready)</button>
+            <button id="mp-start-btn" class="go" type="button" hidden>เริ่มแข่ง (Host)</button>
+          </div>
+          <small id="mp-lobby-hint" class="mp-hint"></small>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="net-client.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
